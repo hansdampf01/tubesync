@@ -265,8 +265,41 @@ def parse_database_connection_string(database_connection_string):
         'OPTIONS': backend_options.get(driver),
     }
     db_dict.update(db_overrides.get(driver))
-    
+
     return db_dict
+
+
+def parse_key_value_string(value, /, *, pair_separator=',', key_value_separator='='):
+    '''
+        Parses a string of comma-separated key=value pairs into a dict, e.g.
+        'write_nfo=true,days_to_keep=30' parses to
+        {'write_nfo': 'true', 'days_to_keep': '30'}
+        Tokens without a key=value separator are treated as a continuation of
+        the previous value, so values may themselves contain the pair
+        separator, e.g. 'sub_langs=en,de,write_nfo=true' parses to
+        {'sub_langs': 'en,de', 'write_nfo': 'true'}
+        Tokens before the first key are skipped. Keys and values are stripped
+        of surrounding whitespace and empty keys are skipped.
+    '''
+    parsed = dict()
+    if not isinstance(value, str):
+        raise TypeError(f'value must be a str, got "{type(value)}"')
+    last_key = None
+    for token in value.split(pair_separator):
+        if key_value_separator in token:
+            key, _, token_value = token.partition(key_value_separator)
+            key = key.strip()
+            if not key:
+                last_key = None
+                continue
+            last_key = key
+            parsed[key] = token_value.strip()
+        elif last_key is not None:
+            # a value containing the pair separator, e.g. 'sub_langs=en,de'
+            parsed[last_key] = pair_separator.join((
+                parsed[last_key], token.strip(),
+            ))
+    return parsed
 
 
 def get_client_ip(request):

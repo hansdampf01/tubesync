@@ -393,6 +393,13 @@ RENAME_ALL_SOURCES = True
 RENAME_SOURCES = list()
 
 
+# Default values applied to the "add source" form, as a comma-separated
+# string of key=value pairs, or a dict of the same mapping, e.g.
+# 'write_nfo=true,source_resolution=2160p,days_to_keep=30'
+# See SOURCE_DEFAULTS_ALLOWED_FIELDS in sync/forms.py for the accepted keys.
+SOURCE_DEFAULTS = getenv('TUBESYNC_SOURCE_DEFAULTS').strip()
+
+
 # An example for changing the ordering for audio tracks.
 #ENGLISH_LANGUAGE_CODE_ORDER = (
 #    'en-orig',

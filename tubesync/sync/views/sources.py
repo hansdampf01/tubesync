@@ -16,7 +16,8 @@ from django.utils.translation import gettext_lazy as _
 from common.models import TaskHistory
 from common.utils import append_uri_params, mkdir_p
 from ..models import Source, Media
-from ..forms import ValidateSourceForm, ConfirmDeleteSourceForm, SourceForm
+from ..forms import (ValidateSourceForm, ConfirmDeleteSourceForm, SourceForm,
+                     get_source_defaults)
 from ..utils import validate_url
 from ..tasks import get_source_completed_tasks, get_error_message, index_source
 from ..choices import (Val, IndexSchedule, YouTube_SourceType,
@@ -248,6 +249,9 @@ class AddSourceView(EditSourceMixin, CreateView):
 
     def get_initial(self):
         initial = super().get_initial()
+        # Apply any admin-configured default values first, they can still be
+        # overridden by the user in the form
+        initial.update(get_source_defaults())
         initial['target_schedule'] = timezone.now().replace(
             second=0, microsecond=0,
         )

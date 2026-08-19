@@ -2,7 +2,8 @@ import os.path
 from django.conf import settings
 from django.test import TestCase, Client
 from .testutils import prevent_request_warnings
-from .utils import parse_database_connection_string, clean_filename
+from .utils import (parse_database_connection_string, parse_key_value_string,
+                    clean_filename)
 from .errors import DatabaseConnectionError
 
 
@@ -133,6 +134,48 @@ class UtilsTestCase(TestCase):
         with self.assertRaises(DatabaseConnectionError):
             parse_database_connection_string(
                 'postgresql://tubesync:password@localhost:5432/tubesync/test')
+
+    def test_parse_key_value_string(self):
+        self.assertEqual(parse_key_value_string(''), {})
+        self.assertEqual(
+            parse_key_value_string('write_nfo=true'),
+            {'write_nfo': 'true'})
+        self.assertEqual(
+            parse_key_value_string('write_nfo=true,days_to_keep=30'),
+            {'write_nfo': 'true', 'days_to_keep': '30'})
+        # surrounding whitespace is stripped from keys and values
+        self.assertEqual(
+            parse_key_value_string(' write_nfo = true , days_to_keep = 30 '),
+            {'write_nfo': 'true', 'days_to_keep': '30'})
+        # values may contain the pair separator
+        self.assertEqual(
+            parse_key_value_string('sub_langs=en,de,fr,write_nfo=true'),
+            {'sub_langs': 'en,de,fr', 'write_nfo': 'true'})
+        # repeated keys keep the last value
+        self.assertEqual(
+            parse_key_value_string('write_nfo=true,write_nfo=false'),
+            {'write_nfo': 'false'})
+        # values may contain the key=value separator
+        self.assertEqual(
+            parse_key_value_string('filter_text=^x=y$'),
+            {'filter_text': '^x=y$'})
+        # empty values are permitted
+        self.assertEqual(
+            parse_key_value_string('filter_text='),
+            {'filter_text': ''})
+        # tokens before the first key are skipped
+        self.assertEqual(
+            parse_key_value_string('orphan,write_nfo=true'),
+            {'write_nfo': 'true'})
+        # empty keys are skipped along with their continuation values
+        self.assertEqual(
+            parse_key_value_string('=value,orphan,write_nfo=true'),
+            {'write_nfo': 'true'})
+        # only a str is accepted
+        with self.assertRaises(TypeError):
+            parse_key_value_string(None)
+        with self.assertRaises(TypeError):
+            parse_key_value_string(dict())
 
     def test_clean_filename(self):
         self.assertEqual(clean_filename('a'), 'a')
